@@ -43,6 +43,7 @@ export const enum PetColor {
 }
 
 export const enum PetType {
+    beaver = 'beaver',
     bunny = 'bunny',
     cat = 'cat',
     chicken = 'chicken',
@@ -123,6 +124,7 @@ export class WebviewMessage {
 }
 
 export const ALL_PETS = [
+    PetType.beaver,
     PetType.bunny,
     PetType.cat,
     PetType.chicken,

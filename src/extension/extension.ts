@@ -144,7 +144,16 @@ export class PetSpecification {
             type = DEFAULT_PET_TYPE;
         }
 
-        return new PetSpecification(color, type, getConfiguredSize());
+        const name = vscode.workspace
+            .getConfiguration('vscode-pets')
+            .get<string>('petName', '');
+
+        return new PetSpecification(
+            color,
+            type,
+            getConfiguredSize(),
+            name || undefined,
+        );
     }
 
     static collectionFromMemento(

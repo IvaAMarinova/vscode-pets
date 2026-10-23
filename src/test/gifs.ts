@@ -4,6 +4,18 @@ import { Entry, open } from 'yauzl';
 import { Cat } from '../panel/pets/cat';
 
 const pets: { [key: string]: { colors: string[]; states: string[] } } = {
+    beaver: {
+        colors: ['brown'],
+        states: [
+            'idle',
+            'lie',
+            'run',
+            'swipe',
+            'walk',
+            'walk_fast',
+            'with_ball',
+        ],
+    },
     bunny: {
         colors: ['white', 'purple', 'gray'],
         states: [

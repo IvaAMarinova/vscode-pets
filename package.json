@@ -286,7 +286,8 @@
                             "deno",
                             "finley",
                             "morph",
-                            "panda"
+                            "panda",
+                            "beaver"
                         ],
                         "default": "cat",
                         "description": "%vscode-pets.petType.description%",
@@ -317,8 +318,15 @@
                             "%vscode-pets.petType.deno%",
                             "%vscode-pets.petType.finley%",
                             "%vscode-pets.petType.morph%",
-                            "%vscode-pets.petType.panda%"
+                            "%vscode-pets.petType.panda%",
+                            "%vscode-pets.petType.beaver%"
                         ]
+                    },
+                    "vscode-pets.petName": {
+                        "type": "string",
+                        "default": "",
+                        "description": "%vscode-pets.petName.description%",
+                        "scope": "window"
                     },
                     "vscode-pets.petSize": {
                         "type": "string",
