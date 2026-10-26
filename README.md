@@ -1,3 +1,11 @@
+> **Fork of [tonybaloney/vscode-pets](https://github.com/tonybaloney/vscode-pets).** Everything from the original, plus:
+> - a **Beaver** pet 🦫
+> - a `vscode-pets.petName` setting to name your configured pet
+>
+> **Install:** download `vscode-pets.vsix` from the [latest release](https://github.com/IvaAMarinova/vscode-pets/releases/latest), run `code --install-extension vscode-pets.vsix --force`, and turn off **Auto Update** for VS Code Pets so the marketplace version doesn't replace it.
+>
+> **Example settings:** `"vscode-pets.petType": "beaver"`, `"vscode-pets.petColor": "brown"`, `"vscode-pets.petName": "Bober"`.
+
 <div align='center'>
 
 # VS Code Pets
