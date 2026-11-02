@@ -174,6 +174,7 @@
                             "black",
                             "blue",
                             "lightbrown",
+                            "golden",
                             "brown",
                             "whiteface",
                             "piedpearl",
@@ -219,6 +220,7 @@
                             "%vscode-pets.petColor.black%",
                             "%vscode-pets.petColor.blue%",
                             "%vscode-pets.petColor.lightbrown%",
+                            "%vscode-pets.petColor.golden%",
                             "%vscode-pets.petColor.brown%",
                             "%vscode-pets.petColor.whiteface%",
                             "%vscode-pets.petColor.piedpearl%",
@@ -287,7 +289,8 @@
                             "finley",
                             "morph",
                             "panda",
-                            "beaver"
+                            "beaver",
+                            "lion"
                         ],
                         "default": "cat",
                         "description": "%vscode-pets.petType.description%",
@@ -319,7 +322,8 @@
                             "%vscode-pets.petType.finley%",
                             "%vscode-pets.petType.morph%",
                             "%vscode-pets.petType.panda%",
-                            "%vscode-pets.petType.beaver%"
+                            "%vscode-pets.petType.beaver%",
+                            "%vscode-pets.petType.lion%"
                         ]
                     },
                     "vscode-pets.petName": {

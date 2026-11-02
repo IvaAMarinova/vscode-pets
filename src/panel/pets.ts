@@ -12,6 +12,7 @@ import { Finley } from './pets/finley';
 import { Fox } from './pets/fox';
 import { Frog } from './pets/frog';
 import { Horse } from './pets/horse';
+import { Lion } from './pets/lion';
 import { Monkey } from './pets/monkey';
 import { Mod } from './pets/mod';
 import { Morph } from './pets/morph';
@@ -206,6 +207,8 @@ export function createPet(
     switch (petType) {
         case PetType.beaver:
             return new Beaver(...standardPetArguments, PetSpeed.normal);
+        case PetType.lion:
+            return new Lion(...standardPetArguments, PetSpeed.normal);
         case PetType.bunny:
             return new Bunny(...standardPetArguments, PetSpeed.veryFast);
         case PetType.cat:
@@ -269,6 +272,8 @@ export function availableColors(petType: PetType): PetColor[] {
     switch (petType) {
         case PetType.beaver:
             return Beaver.possibleColors;
+        case PetType.lion:
+            return Lion.possibleColors;
         case PetType.bunny:
             return Bunny.possibleColors;
         case PetType.cat:

@@ -24,6 +24,7 @@ import { ZAPPY_NAMES } from '../panel/pets/zappy';
 import { RAT_NAMES } from '../panel/pets/rat';
 import { TURTLE_NAMES } from '../panel/pets/turtle';
 import { HORSE_NAMES } from '../panel/pets/horse';
+import { LION_NAMES } from '../panel/pets/lion';
 import { MONKEY_NAMES } from '../panel/pets/monkey';
 import { PetType } from './types';
 import { RACCOON_NAMES } from '../panel/pets/raccoon';
@@ -33,6 +34,7 @@ export function randomName(type: PetType): string {
         (
             {
                 [PetType.beaver]: BEAVER_NAMES,
+                [PetType.lion]: LION_NAMES,
                 [PetType.bunny]: BUNNY_NAMES,
                 [PetType.cat]: CAT_NAMES,
                 [PetType.chicken]: CHICKEN_NAMES,

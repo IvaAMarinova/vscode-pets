@@ -79,6 +79,7 @@ export const enum States {
     jumpDownLeft = 'jump-down-left',
     land = 'land',
     swipe = 'swipe',
+    roll = 'roll',
     idleWithBall = 'idle-with-ball',
     chase = 'chase',
     chaseFriend = 'chase-friend',
@@ -148,6 +149,8 @@ export function resolveState(state: string, pet: IPetType): IState {
             return new LandState(pet);
         case States.swipe:
             return new SwipeState(pet);
+        case States.roll:
+            return new RollState(pet);
         case States.idleWithBall:
             return new IdleWithBallState(pet);
         case States.chaseFriend:
@@ -238,6 +241,13 @@ export class SwipeState extends AbstractStaticState {
     spriteLabel = 'swipe';
     horizontalDirection = HorizontalDirection.natural;
     holdTime = 15;
+}
+
+export class RollState extends AbstractStaticState {
+    label = States.roll;
+    spriteLabel = 'roll';
+    horizontalDirection = HorizontalDirection.natural;
+    holdTime = 12;
 }
 
 export class IdleWithBallState extends AbstractStaticState {
