@@ -228,6 +228,20 @@ class NightSkyThemeInfo extends ThemeInfo {
     description = 'A starry night sky over a pine forest';
     effect = new NightSkyStarEffect();
 
+    // The image only covers the bottom of the panel; fill the rest of the
+    // panel with the colour at the very top of the sky so it blends in.
+    backgroundImageUrl(
+        basePetUri: string,
+        themeKind: ColorThemeKind,
+        petSize: PetSize,
+    ): string {
+        const skyTop =
+            normalizeColorThemeKind(themeKind) === 'dark'
+                ? 'rgb(10, 10, 30)'
+                : 'rgb(46, 50, 120)';
+        return `${super.backgroundImageUrl(basePetUri, themeKind, petSize)}, linear-gradient(${skyTop}, ${skyTop})`;
+    }
+
     floor(size: PetSize): number {
         switch (size) {
             case PetSize.small:
