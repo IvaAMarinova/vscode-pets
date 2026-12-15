@@ -12,6 +12,8 @@ import os
 from PIL import Image, ImageDraw
 
 W, H = 68, 59
+# GIFs are saved at SCALE x so the panel can show the drone large and crisp
+SCALE = 4
 OUT_DIR = os.path.join(os.path.dirname(__file__), '..', 'media', 'drone')
 
 # Palette
@@ -207,6 +209,10 @@ def compose(sprite, x_off=0, y_off=0, tilt=0.0, shadow_half=10,
     return frame
 
 
+# hover height (px above frame bottom); leaves room for the carried ball
+HOVER = 13
+
+
 def bob(i, n, amp):
     return round(amp * math.sin(2 * math.pi * i / n))
 
@@ -215,9 +221,9 @@ def idle_frames():
     n = 8
     out = []
     for i in range(n):
-        h = 10 + bob(i, n, 2)
+        h = HOVER + bob(i, n, 2)
         spr = drone_sprite(phase=i, blink=(i == 5), led=(i % 4 < 2))
-        out.append(compose(spr, y_off=h, shadow_half=9 - (h - 10) // 2))
+        out.append(compose(spr, y_off=h, shadow_half=0))
     return out
 
 
@@ -225,7 +231,7 @@ def walk_frames(tilt, amp, lines=0):
     n = 8
     out = []
     for i in range(n):
-        h = 10 + bob(i, n, amp)
+        h = HOVER + bob(i, n, amp)
 
         def extras(d, x, y, i=i):
             for k in range(lines):
@@ -236,7 +242,7 @@ def walk_frames(tilt, amp, lines=0):
         spr = drone_sprite(phase=i * (2 if lines else 1),
                            mood='focus' if lines else 'open',
                            led=(i % 2 == 0))
-        out.append(compose(spr, y_off=h, tilt=tilt, shadow_half=9,
+        out.append(compose(spr, y_off=h, tilt=tilt, shadow_half=0,
                            extras=extras if lines else None))
     return out
 
@@ -268,7 +274,7 @@ def swipe_frames():
         def extras(d, x, y, i=i):
             draw_heart(d, W // 2 + 12, max(0, y - 4 - i // 2))
 
-        out.append(compose(spr, y_off=9, tilt=t, shadow_half=8,
+        out.append(compose(spr, y_off=HOVER, tilt=t, shadow_half=0,
                            extras=extras))
     return out
 
@@ -277,7 +283,7 @@ def with_ball_frames():
     n = 8
     out = []
     for i in range(n):
-        h = 20 + bob(i, n, 1)
+        h = HOVER + bob(i, n, 1)
         spr = drone_sprite(phase=i, mood='happy', claw=True,
                            led=(i % 4 < 2))
 
@@ -285,7 +291,7 @@ def with_ball_frames():
             cx = x + (BX0 + BX1) // 2
             draw_ball(d, cx, y + BY1 + 8)
 
-        out.append(compose(spr, y_off=h, shadow_half=8, extras=extras))
+        out.append(compose(spr, y_off=h, shadow_half=0, extras=extras))
     return out
 
 
@@ -303,7 +309,7 @@ def save_gif(frames, path, ms=120):
                     px_[xx, yy] = (0, 0, 0, 0)
                 else:
                     px_[xx, yy] = (r, g, b, 255)
-        pal_frames.append(f)
+        pal_frames.append(f.resize((W * SCALE, H * SCALE), Image.NEAREST))
     pal_frames[0].save(path, save_all=True, append_images=pal_frames[1:],
                        duration=ms, loop=0, disposal=2, transparency=0,
                        optimize=False)
