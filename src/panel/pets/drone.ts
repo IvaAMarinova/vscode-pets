@@ -5,6 +5,9 @@ import { BallState, LieState, PetInstanceState, States } from '../states';
 // Drone GIF frames are 68x59 (stored at 4x resolution)
 const SPRITE_ASPECT = 59 / 68;
 
+// How much faster the drone flies when it is fetching the ball
+const CHASE_SPEED_MULTIPLIER = 2.5;
+
 const FLYING_STATES: ReadonlyArray<States> = [
     States.walkRight,
     States.walkLeft,
@@ -120,6 +123,16 @@ export class Drone extends BasePetType {
 
     private randomAltitude(): number {
         return this.floor + Math.random() * (this.ceiling - this.floor);
+    }
+
+    get speed(): number {
+        const base = super.speed;
+        if (this.currentStateEnum === States.chase) {
+            // Zoom after the ball. Capped so a single step never jumps past
+            // the 15px window in which the ball gets caught.
+            return Math.min(base * CHASE_SPEED_MULTIPLIER, 12);
+        }
+        return base;
     }
 
     chase(ballState: BallState, canvas: HTMLCanvasElement) {
