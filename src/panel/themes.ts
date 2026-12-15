@@ -3,6 +3,7 @@ import { Effect } from './effects/effect';
 import { SnowEffect } from './effects/snow';
 import { StarEffect } from './effects/stars';
 import { LeafEffect } from './effects/leaves';
+import { NightSkyStarEffect } from './effects/nightsky';
 
 function normalizeColorThemeKind(kind: ColorThemeKind): 'dark' | 'light' {
     switch (kind) {
@@ -222,6 +223,26 @@ class BarnThemeInfo extends ThemeInfo {
     }
 }
 
+class NightSkyThemeInfo extends ThemeInfo {
+    name = 'nightsky';
+    description = 'A starry night sky over a pine forest';
+    effect = new NightSkyStarEffect();
+
+    floor(size: PetSize): number {
+        switch (size) {
+            case PetSize.small:
+                return 22;
+            case PetSize.medium:
+                return 33;
+            case PetSize.large:
+                return 44;
+            case PetSize.nano:
+            default:
+                return 16;
+        }
+    }
+}
+
 // Map of theme name to theme info
 export const THEMES: Record<Theme, ThemeInfo> = {
     none: {
@@ -248,4 +269,5 @@ export const THEMES: Record<Theme, ThemeInfo> = {
     autumn: new AutumnThemeInfo(),
     library: new LibraryThemeInfo(),
     barn: new BarnThemeInfo(),
+    nightsky: new NightSkyThemeInfo(),
 };

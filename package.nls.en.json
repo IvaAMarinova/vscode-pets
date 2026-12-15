@@ -79,6 +79,7 @@
     "vscode-pets.petType.snail": "Snail",
     "vscode-pets.petType.beaver": "Beaver",
     "vscode-pets.petType.lion": "Lion",
+    "vscode-pets.petType.drone": "Drone",
     "vscode-pets.petType.bunny": "Bunny",
     "vscode-pets.petType.squirrel": "Squirrel",
     "vscode-pets.petType.skeleton": "Skeleton",
@@ -97,5 +98,8 @@
     "vscode-pets.theme.castle": "Castle",
     "vscode-pets.theme.beach": "Beach",
     "vscode-pets.theme.winter": "Winter",
-    "vscode-pets.theme.autumn": "Autumn"
+    "vscode-pets.theme.autumn": "Autumn",
+    "vscode-pets.theme.library": "Library",
+    "vscode-pets.theme.barn": "Barn",
+    "vscode-pets.theme.nightsky": "Night Sky"
 }

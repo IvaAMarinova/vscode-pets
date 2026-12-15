@@ -53,6 +53,7 @@ export const enum PetType {
     crab = 'crab',
     dog = 'dog',
     deno = 'deno',
+    drone = 'drone',
     finley = 'finley',
     fox = 'fox',
     frog = 'frog',
@@ -106,6 +107,7 @@ export const enum Theme {
     autumn = 'autumn',
     library = 'library',
     barn = 'barn',
+    nightsky = 'nightsky',
 }
 
 export const enum ColorThemeKind {
@@ -140,6 +142,7 @@ export const ALL_PETS = [
     PetType.frog,
     PetType.horse,
     PetType.lion,
+    PetType.drone,
     PetType.mod,
     PetType.monkey,
     PetType.morph,
@@ -214,4 +217,5 @@ export const ALL_THEMES = [
     Theme.autumn,
     Theme.library,
     Theme.barn,
+    Theme.nightsky,
 ];

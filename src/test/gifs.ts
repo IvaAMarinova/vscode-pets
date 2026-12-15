@@ -92,6 +92,18 @@ const pets: { [key: string]: { colors: string[]; states: string[] } } = {
         colors: ['green'],
         states: ['idle', 'run', 'swipe', 'walk', 'walk_fast', 'with_ball'],
     },
+    drone: {
+        colors: ['white'],
+        states: [
+            'idle',
+            'lie',
+            'run',
+            'swipe',
+            'walk',
+            'walk_fast',
+            'with_ball',
+        ],
+    },
     lion: {
         colors: ['golden'],
         states: [
