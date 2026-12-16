@@ -263,7 +263,6 @@ export class Drone extends BasePetType {
         this.mission = Mission.hunting;
         this.missionTicks = 0;
         this.target.startFleeing(this);
-        this.showSpeechBubble('👀 *whirr*', 1500);
     }
 
     private endMission(cooldownTicks: number) {
@@ -372,7 +371,6 @@ export class Drone extends BasePetType {
                     this.carryDirection = Math.random() < 0.5 ? -1 : 1;
                     this.altitudeTarget = undefined;
                     chicken.grab();
-                    this.showSpeechBubble('Gotcha! 🤖', 1500);
                     this.holdChicken(chicken);
                 }
                 return true;
@@ -380,7 +378,6 @@ export class Drone extends BasePetType {
             case Mission.carrying: {
                 if (chicken.struggle()) {
                     // Wriggled free and is falling
-                    this.showSpeechBubble('Hey! 😮', 1500);
                     this.endMission(300 + Math.random() * 300);
                     return false;
                 }

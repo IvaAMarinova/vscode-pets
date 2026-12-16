@@ -14,8 +14,6 @@ export const enum ChickenPanic {
     shaken = 'shaken', // back on the ground, still running away
 }
 
-const PANIC_LINES = ['BAWK!', 'BAWK BAWK!', '😱', 'Put me down!', '🐔💨'];
-
 export class Chicken extends BasePetType {
     label = 'chicken';
     static possibleColors = [PetColor.white, PetColor.brown, PetColor.gray];
@@ -23,7 +21,6 @@ export class Chicken extends BasePetType {
     private pursuer: IPetType | undefined;
     private fallVelocity = 0;
     private shakenTicks = 0;
-    private lastSquawk = 0;
     private dashTicks = 0;
     private dashDirection = 1;
     sequence = {
@@ -87,27 +84,16 @@ export class Chicken extends BasePetType {
         );
     }
 
-    private squawk(force = false) {
-        const now = Date.now();
-        if (force || now - this.lastSquawk > 2500) {
-            this.lastSquawk = now;
-            const line =
-                PANIC_LINES[Math.floor(Math.random() * PANIC_LINES.length)];
-            this.showSpeechBubble(line, 1500);
-        }
-    }
-
     /** A drone has spotted the chicken. */
     startFleeing(pursuer: IPetType) {
         this.pursuer = pursuer;
         this.panic = ChickenPanic.fleeing;
-        this.squawk(true);
+        this.showSpeechBubble('BAWK! 😱', 1500);
     }
 
     /** The drone has the chicken in its claw. */
     grab() {
         this.panic = ChickenPanic.carried;
-        this.squawk(true);
     }
 
     /** Dropped by the drone (or escaped): fall to the ground. */
@@ -128,7 +114,6 @@ export class Chicken extends BasePetType {
      * it wriggles free. Returns true if it escaped.
      */
     struggle(): boolean {
-        this.squawk();
         if (Math.random() < 1 / 600) {
             this.release();
             this.showSpeechBubble('Ha! 🐔', 1500);
@@ -185,7 +170,6 @@ export class Chicken extends BasePetType {
                 return;
             case ChickenPanic.fleeing:
                 this.runAwayFromPursuer();
-                this.squawk();
                 return;
             case ChickenPanic.falling:
                 this.setAnimation('run');
@@ -193,7 +177,6 @@ export class Chicken extends BasePetType {
                 if (this.bottom - this.fallVelocity <= this.floor) {
                     this.positionBottom(this.floor);
                     this.becomeShaken(40);
-                    this.squawk(true);
                 } else {
                     this.positionBottom(this.bottom - this.fallVelocity);
                 }
