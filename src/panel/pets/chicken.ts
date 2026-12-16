@@ -129,7 +129,7 @@ export class Chicken extends BasePetType {
      */
     struggle(): boolean {
         this.squawk();
-        if (Math.random() < 1 / 120) {
+        if (Math.random() < 1 / 600) {
             this.release();
             this.showSpeechBubble('Ha! 🐔', 1500);
             return true;
