@@ -1,12 +1,45 @@
 import { PetColor, PetSize } from '../../common/types';
 import { BasePetType } from '../basepettype';
-import { BallState, LieState, PetInstanceState, States } from '../states';
+import {
+    BallState,
+    IPetType,
+    LieState,
+    PetInstanceState,
+    resolveState,
+    States,
+} from '../states';
+import { Chicken, ChickenPanic } from './chicken';
 
 // Drone GIF frames are 68x59 (stored at 4x resolution)
 const SPRITE_ASPECT = 59 / 68;
 
 // How much faster the drone flies when it is fetching the ball
 const CHASE_SPEED_MULTIPLIER = 2.5;
+
+// Height of the claw tip above the bottom of the drone sprite (68x59 frame)
+const CLAW_HEIGHT = 13 / 59;
+// The chicken's head is this far up its sprite; it hangs from the claw by it
+const CHICKEN_GRIP = 0.88;
+
+// Ticks are 100ms
+const FIRST_HUNT_COOLDOWN = 200; // ~20s after the drone appears
+const HUNT_CHANCE_PER_TICK = 1 / 400; // then on average every ~40s
+const HUNT_TIMEOUT = 300;
+
+const enum Mission {
+    none = 'none',
+    hunting = 'hunting',
+    carrying = 'carrying',
+    dropping = 'dropping',
+}
+
+const CAN_START_HUNT_FROM: ReadonlyArray<States> = [
+    States.sitIdle,
+    States.walkRight,
+    States.walkLeft,
+    States.runRight,
+    States.runLeft,
+];
 
 const FLYING_STATES: ReadonlyArray<States> = [
     States.walkRight,
@@ -30,6 +63,14 @@ export class Drone extends BasePetType {
     private altitudeTarget: number | undefined;
     private ball: BallState | undefined;
     private ballCanvas: HTMLCanvasElement | undefined;
+
+    /** Set by the panel so drones can find chickens to pick up. */
+    static getPets: (() => IPetType[]) | undefined;
+    private mission: Mission = Mission.none;
+    private target: Chicken | undefined;
+    private missionTicks = 0;
+    private huntCooldown = FIRST_HUNT_COOLDOWN;
+    private carryDirection = 1;
     sequence = {
         startingState: States.sitIdle,
         sequenceStates: [
@@ -125,6 +166,11 @@ export class Drone extends BasePetType {
         return this.floor + Math.random() * (this.ceiling - this.floor);
     }
 
+    /** Normal flying speed, ignoring the ball-chase boost. */
+    private get cruiseSpeed(): number {
+        return super.speed;
+    }
+
     get speed(): number {
         const base = super.speed;
         if (this.currentStateEnum === States.chase) {
@@ -150,7 +196,261 @@ export class Drone extends BasePetType {
         }
     }
 
+    get canSwipe(): boolean {
+        return this.mission === Mission.none && super.canSwipe;
+    }
+
+    get canChase(): boolean {
+        return this.mission === Mission.none && super.canChase;
+    }
+
+    // ---- Chicken abduction -------------------------------------------------
+
+    private get spriteWidth(): number {
+        return this.calculateSpriteWidth(this.size);
+    }
+
+    private get centerX(): number {
+        return this.left + this.spriteWidth / 2;
+    }
+
+    private get maxLeft(): number {
+        return Math.floor(window.innerWidth * 0.95) - this.spriteWidth;
+    }
+
+    /** Drone altitude at which the claw holds the chicken at `chickenBottom`. */
+    private altitudeForChickenAt(chicken: Chicken, chickenBottom: number) {
+        return (
+            chickenBottom +
+            chicken.height * CHICKEN_GRIP -
+            this.spriteHeight * CLAW_HEIGHT
+        );
+    }
+
+    private targetStillExists(): boolean {
+        return (
+            this.target !== undefined &&
+            (Drone.getPets?.() ?? []).includes(this.target)
+        );
+    }
+
+    private maybeStartHunt() {
+        if (this.huntCooldown > 0) {
+            this.huntCooldown--;
+            return;
+        }
+        if (
+            !Drone.getPets ||
+            !CAN_START_HUNT_FROM.includes(this.currentStateEnum) ||
+            this.holdState !== undefined ||
+            Math.random() >= HUNT_CHANCE_PER_TICK
+        ) {
+            return;
+        }
+        const chickens = Drone.getPets().filter(
+            (pet): pet is Chicken =>
+                pet instanceof Chicken && pet.canBeAbducted,
+        );
+        if (chickens.length === 0) {
+            return;
+        }
+        // Go for the closest one
+        chickens.sort(
+            (a, b) =>
+                Math.abs(a.left - this.left) - Math.abs(b.left - this.left),
+        );
+        this.target = chickens[0];
+        this.mission = Mission.hunting;
+        this.missionTicks = 0;
+        this.target.startFleeing(this);
+        this.showSpeechBubble('👀 *whirr*', 1500);
+    }
+
+    private endMission(cooldownTicks: number) {
+        this.mission = Mission.none;
+        this.target = undefined;
+        this.huntCooldown = cooldownTicks;
+        this.altitudeTarget = undefined;
+        this.holdState = undefined;
+        this.holdStateEnum = undefined;
+        this.currentStateEnum = States.sitIdle;
+        this.currentState = resolveState(States.sitIdle, this);
+    }
+
+    private moveTowards(
+        x: number,
+        bottom: number,
+        hSpeed: number,
+        vSpeed: number,
+    ) {
+        const dx = x - this.centerX;
+        const stepX = Math.sign(dx) * Math.min(Math.abs(dx), hSpeed);
+        // During a mission the claw (centre) may reach the very edges of the
+        // panel, so half the drone can stick out past the side.
+        const half = this.spriteWidth / 2;
+        this.positionLeft(
+            Math.min(
+                window.innerWidth - half,
+                Math.max(-half, this.left + stepX),
+            ),
+        );
+        if (stepX > 0.5) {
+            this.faceRight();
+        } else if (stepX < -0.5) {
+            this.faceLeft();
+        }
+        const target = this.clampAltitude(bottom);
+        const dy = target - this.bottom;
+        this.positionBottom(
+            this.bottom + Math.sign(dy) * Math.min(Math.abs(dy), vSpeed),
+        );
+    }
+
+    private holdChicken(chicken: Chicken) {
+        const wiggle = Math.round((Math.random() - 0.5) * 4);
+        chicken.positionLeft(this.centerX - chicken.width / 2 + wiggle);
+        chicken.positionBottom(
+            this.bottom +
+                this.spriteHeight * CLAW_HEIGHT -
+                chicken.height * CHICKEN_GRIP,
+        );
+        // Flail around
+        if (Math.random() < 0.15) {
+            if (Math.random() < 0.5) {
+                chicken.faceLeft();
+            } else {
+                chicken.faceRight();
+            }
+        }
+    }
+
+    /** Runs the abduction; returns true while it is in control of the drone. */
+    private runMission(): boolean {
+        if (this.mission === Mission.none) {
+            return false;
+        }
+        const chicken = this.target;
+        if (!chicken || !this.targetStillExists()) {
+            this.endMission(300);
+            return false;
+        }
+        this.missionTicks++;
+
+        switch (this.mission) {
+            case Mission.hunting: {
+                if (chicken.panic !== ChickenPanic.fleeing) {
+                    this.endMission(300);
+                    return false;
+                }
+                if (this.missionTicks > HUNT_TIMEOUT) {
+                    chicken.calmDown();
+                    this.showSpeechBubble('😤', 1500);
+                    this.endMission(600);
+                    return false;
+                }
+                // Always a bit faster than the fleeing chicken
+                const hSpeed = Math.min(
+                    14,
+                    Math.max(this.cruiseSpeed * 2, chicken.speed * 1.6 + 2),
+                );
+                const chickenX = chicken.left + chicken.width / 2;
+                const grabAltitude = this.clampAltitude(
+                    this.altitudeForChickenAt(chicken, chicken.bottom),
+                );
+                const distance = Math.abs(chickenX - this.centerX);
+                // Swoop down as it closes in
+                const approachAltitude =
+                    grabAltitude + Math.min(distance * 0.6, 160);
+                this.setAnimation('run');
+                this.moveTowards(chickenX, approachAltitude, hSpeed, hSpeed);
+                if (
+                    Math.abs(chickenX - this.centerX) < 12 &&
+                    this.bottom - grabAltitude < 6
+                ) {
+                    this.mission = Mission.carrying;
+                    this.missionTicks = 0;
+                    this.carryDirection = Math.random() < 0.5 ? -1 : 1;
+                    this.altitudeTarget = undefined;
+                    chicken.grab();
+                    this.showSpeechBubble('Gotcha! 🤖', 1500);
+                    this.holdChicken(chicken);
+                }
+                return true;
+            }
+            case Mission.carrying: {
+                if (chicken.struggle()) {
+                    // Wriggled free and is falling
+                    this.showSpeechBubble('Hey! 😮', 1500);
+                    this.endMission(600 + Math.random() * 600);
+                    return false;
+                }
+                const lowest = this.altitudeForChickenAt(
+                    chicken,
+                    this.floor + 20,
+                );
+                if (
+                    this.altitudeTarget === undefined ||
+                    Math.abs(this.bottom - this.altitudeTarget) < 3
+                ) {
+                    this.altitudeTarget =
+                        lowest + Math.random() * (this.ceiling - lowest);
+                }
+                const step = this.cruiseSpeed * 1.4;
+                if (this.left + step >= this.maxLeft) {
+                    this.carryDirection = -1;
+                } else if (this.left - step <= 0) {
+                    this.carryDirection = 1;
+                }
+                this.setAnimation('carry');
+                this.moveTowards(
+                    this.centerX + this.carryDirection * step,
+                    this.altitudeTarget,
+                    step,
+                    Math.max(1, this.cruiseSpeed * 0.8),
+                );
+                this.holdChicken(chicken);
+                if (this.missionTicks > 150 + Math.random() * 150) {
+                    this.mission = Mission.dropping;
+                    this.missionTicks = 0;
+                }
+                return true;
+            }
+            case Mission.dropping: {
+                // Come down low and let go
+                const dropAltitude = this.altitudeForChickenAt(
+                    chicken,
+                    this.floor + 25,
+                );
+                this.setAnimation('carry');
+                this.moveTowards(
+                    this.centerX + this.carryDirection,
+                    dropAltitude,
+                    1,
+                    Math.max(2, this.cruiseSpeed),
+                );
+                this.holdChicken(chicken);
+                if (
+                    this.bottom - Math.max(dropAltitude, this.floor) < 2 ||
+                    this.missionTicks > 100
+                ) {
+                    chicken.release();
+                    this.showSpeechBubble('beep! 😇', 1500);
+                    this.endMission(600 + Math.random() * 600);
+                }
+                return true;
+            }
+        }
+        return false;
+    }
+
     nextFrame() {
+        if (this.runMission()) {
+            return;
+        }
+        this.maybeStartHunt();
+        if (this.mission !== Mission.none) {
+            return;
+        }
         super.nextFrame();
 
         const state = this.currentStateEnum;

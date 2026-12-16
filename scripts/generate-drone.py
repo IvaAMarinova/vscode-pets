@@ -295,6 +295,26 @@ def with_ball_frames():
     return out
 
 
+def carry_frames():
+    # claw out, carrying something (the chicken is a separate sprite)
+    n = 8
+    out = []
+    for i in range(n):
+        h = HOVER + bob(i, n, 1)
+        spr = drone_sprite(phase=i * 2, mood='happy', claw=True,
+                           led=(i % 2 == 0))
+
+        def extras(d, x, y):
+            cx = x + (BX0 + BX1) // 2
+            # open claw prongs
+            rect(d, cx - 3, y + BY1 + 3, cx + 2, y + BY1 + 3, OUTLINE)
+            rect(d, cx - 3, y + BY1 + 4, cx - 3, y + BY1 + 5, OUTLINE)
+            rect(d, cx + 2, y + BY1 + 4, cx + 2, y + BY1 + 5, OUTLINE)
+
+        out.append(compose(spr, y_off=h, shadow_half=0, extras=extras))
+    return out
+
+
 def save_gif(frames, path, ms=120):
     # Pillow handles alpha via a transparency index; keep it on index 0
     pal_frames = []
@@ -328,6 +348,7 @@ def main():
         'lie': lie_frames(),
         'swipe': swipe_frames(),
         'with_ball': with_ball_frames(),
+        'carry': carry_frames(),
     }
     for name, frames in gifs.items():
         save_gif(frames, os.path.join(OUT_DIR, f'{color}_{name}_8fps.gif'))

@@ -1,7 +1,7 @@
 > **Fork of [tonybaloney/vscode-pets](https://github.com/tonybaloney/vscode-pets).** Everything from the original, plus:
 > - a **Beaver** pet 🦫
 > - a **Lion** cub pet 🦁 (golden; hops, rolls and somersaults)
-> - a **Drone** pet 🚁 (white; hovers, zooms, naps on the ground and fetches the ball)
+> - a **Drone** pet 🚁 (white; flies all over the panel, naps on the ground, fetches the ball, and every now and then swoops down to abduct a chicken 🐔)
 > - a **Night Sky** theme 🌌 (starry night with twinkling stars in dark mode, dusk in light mode)
 > - a `vscode-pets.petName` setting to name your configured pet
 >

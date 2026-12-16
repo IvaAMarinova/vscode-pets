@@ -19,6 +19,7 @@ import {
 } from './pets';
 import { PetElementState, PetPanelState } from './states';
 import { THEMES } from './themes';
+import { Drone } from './pets/drone';
 import {
     dynamicThrowOff,
     dynamicThrowOn,
@@ -336,6 +337,9 @@ export function petPanelApp(
             }
         }
     }
+
+    // Let drones find chickens to pick up
+    Drone.getPets = () => allPets.pets.map((petItem) => petItem.pet);
 
     let windowLoaded = false;
     const onTick = () => {

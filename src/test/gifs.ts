@@ -95,6 +95,7 @@ const pets: { [key: string]: { colors: string[]; states: string[] } } = {
     drone: {
         colors: ['white'],
         states: [
+            'carry',
             'idle',
             'lie',
             'run',

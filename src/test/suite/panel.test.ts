@@ -28,6 +28,8 @@ import * as pets from '../../panel/pets';
 import { randomName } from '../../common/names';
 import { PetSpecification } from '../../extension/extension';
 import { Finley } from '../../panel/pets/finley';
+import { Drone } from '../../panel/pets/drone';
+import { Chicken, ChickenPanic } from '../../panel/pets/chicken';
 
 function mockPanelWindow() {
     const html = `<!DOCTYPE html>
@@ -843,5 +845,116 @@ suite('Change Theme Test Suite', () => {
                 .get<Theme>('theme'),
             Theme.forest,
         );
+    });
+});
+
+suite('Drone Chicken Abduction Test Suite', () => {
+    function createTestPet(petType: PetType, left: number) {
+        return pets.createPet(
+            String(petType),
+            global.document.createElement('img') as HTMLImageElement,
+            global.document.createElement('div') as HTMLDivElement,
+            global.document.createElement('div') as HTMLDivElement,
+            PetSize.medium,
+            left,
+            0,
+            'testPet',
+            0,
+            'Tester',
+        );
+    }
+
+    /// Small seeded PRNG so the abduction plays out the same way every run.
+    function seededRandom(seed: number): () => number {
+        return () => {
+            seed = (seed * 1664525 + 1013904223) % 4294967296;
+            return seed / 4294967296;
+        };
+    }
+
+    [
+        1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20,
+        21, 22, 23, 24, 42,
+    ].forEach((seed) =>
+        test(
+            'Test the drone picks up a fleeing chicken and drops it again (seed ' +
+                seed +
+                ')',
+            () => {
+                mockPanelWindow();
+                const originalRandom = Math.random;
+                Math.random = seededRandom(seed);
+                try {
+                    const drone = createTestPet(PetType.drone, 50) as Drone;
+                    const chicken = createTestPet(
+                        PetType.chicken,
+                        600,
+                    ) as Chicken;
+                    Drone.getPets = () => [drone, chicken];
+                    (drone as any).huntCooldown = 0;
+
+                    const missions = new Set<string>();
+                    const panics = new Set<string>();
+                    let highestChicken = 0;
+                    /// Force the hunt to start on the first tick
+                    const random = Math.random;
+                    Math.random = () => 0;
+                    (drone as any).maybeStartHunt();
+                    Math.random = random;
+                    for (let i = 0; i < 3000; i++) {
+                        drone.nextFrame();
+                        chicken.nextFrame();
+                        missions.add((drone as any).mission);
+                        panics.add(chicken.panic);
+                        highestChicken = Math.max(
+                            highestChicken,
+                            chicken.bottom,
+                        );
+                        if (
+                            i > 10 &&
+                            (drone as any).mission === 'none' &&
+                            chicken.panic === ChickenPanic.none
+                        ) {
+                            break;
+                        }
+                    }
+
+                    assert.ok(missions.has('hunting'), 'drone never hunted');
+                    assert.ok(
+                        missions.has('carrying'),
+                        'drone never caught it',
+                    );
+                    assert.ok(
+                        panics.has(ChickenPanic.fleeing),
+                        'chicken never fled',
+                    );
+                    assert.ok(
+                        panics.has(ChickenPanic.carried),
+                        'never carried',
+                    );
+                    assert.ok(panics.has(ChickenPanic.falling), 'never fell');
+                    assert.ok(
+                        highestChicken > 0,
+                        'chicken never left the ground',
+                    );
+                    assert.strictEqual((drone as any).mission, 'none');
+                    assert.strictEqual(chicken.panic, ChickenPanic.none);
+                    assert.strictEqual(chicken.bottom, chicken.floor);
+                } finally {
+                    Math.random = originalRandom;
+                    Drone.getPets = undefined;
+                }
+            },
+        ),
+    );
+
+    test('Test the drone ignores chickens when it cannot see any pets', () => {
+        mockPanelWindow();
+        const drone = createTestPet(PetType.drone, 50) as Drone;
+        (drone as any).huntCooldown = 0;
+        for (let i = 0; i < 500; i++) {
+            drone.nextFrame();
+        }
+        assert.strictEqual((drone as any).mission, 'none');
     });
 });
