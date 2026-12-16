@@ -247,14 +247,40 @@ export class Drone extends BasePetType {
         ) {
             return;
         }
-        const chickens = Drone.getPets().filter(
+        this.beginHunt(Drone.getPets());
+    }
+
+    /**
+     * Send a drone after a chicken right now (the toolbar button). Returns a
+     * message explaining why nothing happened, or undefined on success.
+     */
+    static startHunt(pets: IPetType[]): string | undefined {
+        const drones = pets.filter((pet): pet is Drone => pet instanceof Drone);
+        if (drones.length === 0) {
+            return 'There is no drone to send out. Add a drone pet first! 🚁';
+        }
+        if (!pets.some((pet) => pet instanceof Chicken)) {
+            return 'There is no chicken to hunt. Add a chicken pet first! 🐔';
+        }
+        const drone = drones.find((d) => d.mission === Mission.none);
+        if (!drone) {
+            return undefined; // already on it
+        }
+        if (!drone.beginHunt(pets)) {
+            return 'All the chickens are busy right now, try again in a moment. 🐔';
+        }
+        return undefined;
+    }
+
+    /** Pick the closest available chicken and go after it. */
+    private beginHunt(pets: IPetType[]): boolean {
+        const chickens = pets.filter(
             (pet): pet is Chicken =>
                 pet instanceof Chicken && pet.canBeAbducted,
         );
         if (chickens.length === 0) {
-            return;
+            return false;
         }
-        // Go for the closest one
         chickens.sort(
             (a, b) =>
                 Math.abs(a.left - this.left) - Math.abs(b.left - this.left),
@@ -262,7 +288,10 @@ export class Drone extends BasePetType {
         this.target = chickens[0];
         this.mission = Mission.hunting;
         this.missionTicks = 0;
+        this.holdState = undefined;
+        this.holdStateEnum = undefined;
         this.target.startFleeing(this);
+        return true;
     }
 
     private endMission(cooldownTicks: number) {

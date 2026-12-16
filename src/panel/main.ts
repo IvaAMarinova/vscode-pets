@@ -370,6 +370,18 @@ export function petPanelApp(
             case 'throw-ball':
                 throwAndChase(allPets.pets);
                 break;
+            case 'hunt-chicken': {
+                const problem = Drone.startHunt(
+                    allPets.pets.map((petItem) => petItem.pet),
+                );
+                if (problem) {
+                    stateApi?.postMessage({
+                        command: 'info',
+                        text: problem,
+                    });
+                }
+                break;
+            }
             case 'spawn-pet':
                 allPets.push(
                     addPetToPanel(

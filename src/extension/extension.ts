@@ -392,6 +392,15 @@ export function activate(context: vscode.ExtensionContext) {
     );
 
     context.subscriptions.push(
+        vscode.commands.registerCommand('vscode-pets.hunt-chicken', () => {
+            const panel = getPetPanel();
+            if (panel !== undefined) {
+                panel.huntChicken();
+            }
+        }),
+    );
+
+    context.subscriptions.push(
         vscode.commands.registerCommand('vscode-pets.delete-pet', async () => {
             const panel = getPetPanel();
             if (panel !== undefined) {
@@ -825,6 +834,7 @@ function getWebviewOptions(
 
 interface IPetPanel {
     throwBall(): void;
+    huntChicken(): void;
     resetPets(): void;
     spawnPet(spec: PetSpecification): void;
     deletePet(petName: string, petType: string, petColor: string): void;
@@ -942,6 +952,12 @@ class PetWebviewContainer implements IPetPanel {
     public throwBall() {
         void this.getWebview().postMessage({
             command: 'throw-ball',
+        });
+    }
+
+    public huntChicken() {
+        void this.getWebview().postMessage({
+            command: 'hunt-chicken',
         });
     }
 

@@ -948,6 +948,29 @@ suite('Drone Chicken Abduction Test Suite', () => {
         ),
     );
 
+    test('Test the hunt button starts a hunt straight away', () => {
+        mockPanelWindow();
+        const drone = createTestPet(PetType.drone, 50) as Drone;
+        const chicken = createTestPet(PetType.chicken, 600) as Chicken;
+        /// Even while napping on the ground
+        drone.recoverState({ currentStateEnum: States.lie });
+
+        assert.strictEqual(Drone.startHunt([drone, chicken]), undefined);
+        assert.strictEqual((drone as any).mission, 'hunting');
+        assert.strictEqual(chicken.panic, ChickenPanic.fleeing);
+        /// Pressing it again while hunting does nothing
+        assert.strictEqual(Drone.startHunt([drone, chicken]), undefined);
+    });
+
+    test('Test the hunt button explains a missing drone or chicken', () => {
+        mockPanelWindow();
+        const drone = createTestPet(PetType.drone, 50);
+        const chicken = createTestPet(PetType.chicken, 600);
+        assert.match(Drone.startHunt([chicken]) ?? '', /no drone/);
+        assert.match(Drone.startHunt([drone]) ?? '', /no chicken/);
+        assert.match(Drone.startHunt([]) ?? '', /no drone/);
+    });
+
     test('Test the drone ignores chickens when it cannot see any pets', () => {
         mockPanelWindow();
         const drone = createTestPet(PetType.drone, 50) as Drone;

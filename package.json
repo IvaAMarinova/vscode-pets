@@ -38,6 +38,7 @@
         "onCommand:vscode-pets.start",
         "onCommand:vscode-pets.throw-with-mouse",
         "onCommand:vscode-pets.throw-ball",
+        "onCommand:vscode-pets.hunt-chicken",
         "onCommand:vscode-pets.spawn-pet",
         "onCommand:vscode-pets.delete-pet",
         "onCommand:vscode-pets.remove-all-pets",
@@ -77,14 +78,19 @@
                     "group": "navigation@2"
                 },
                 {
-                    "command": "vscode-pets.delete-pet",
+                    "command": "vscode-pets.hunt-chicken",
                     "when": "view == petsView",
                     "group": "navigation@3"
                 },
                 {
-                    "command": "vscode-pets.change-theme",
+                    "command": "vscode-pets.delete-pet",
                     "when": "view == petsView",
                     "group": "navigation@4"
+                },
+                {
+                    "command": "vscode-pets.change-theme",
+                    "when": "view == petsView",
+                    "group": "navigation@5"
                 }
             ]
         },
@@ -112,6 +118,12 @@
                     "dark": "media/icon/dark-circle-outline.svg",
                     "light": "media/icon/light-circle-outline.svg"
                 }
+            },
+            {
+                "command": "vscode-pets.hunt-chicken",
+                "title": "%vscode-pets.hunt-chicken.title%",
+                "category": "Pet Coding",
+                "icon": "$(target)"
             },
             {
                 "command": "vscode-pets.export-pet-list",
