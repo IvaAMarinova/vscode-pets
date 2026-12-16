@@ -1,26 +1,15 @@
 import { PetColor } from '../../common/types';
-import { BasePetType } from '../basepettype';
-import { IPetType, resolveState, States } from '../states';
+import { Abduction, BasePetType } from '../basepettype';
+import { IPetType, States } from '../states';
 
 // Chicken GIFs are 111x101
 const CHICKEN_ASPECT = 101 / 111;
 
-/** What the chicken is doing while a drone is after it. */
-export const enum ChickenPanic {
-    none = 'none',
-    fleeing = 'fleeing', // a drone is coming, run!
-    carried = 'carried', // positioned by the drone every frame
-    falling = 'falling', // dropped or wriggled free
-    shaken = 'shaken', // back on the ground, still running away
-}
-
 export class Chicken extends BasePetType {
     label = 'chicken';
     static possibleColors = [PetColor.white, PetColor.brown, PetColor.gray];
-    panic: ChickenPanic = ChickenPanic.none;
-    private pursuer: IPetType | undefined;
-    private fallVelocity = 0;
-    private shakenTicks = 0;
+    flailsWhenCarried = true;
+    private recoveringTicks = 0;
     private dashTicks = 0;
     private dashDirection = 1;
     sequence = {
@@ -74,45 +63,20 @@ export class Chicken extends BasePetType {
         return this.width * CHICKEN_ASPECT;
     }
 
-    /** True when the chicken is on the ground minding its own business. */
-    get canBeAbducted(): boolean {
-        return (
-            this.panic === ChickenPanic.none &&
-            this.currentStateEnum !== States.swipe &&
-            this.currentStateEnum !== States.chase &&
-            this.bottom <= this.floor + 1
-        );
-    }
+    // ---- Drone abduction: unlike other pets, chickens run for it -----------
 
-    /** A drone has spotted the chicken. */
-    startFleeing(pursuer: IPetType) {
-        this.pursuer = pursuer;
-        this.panic = ChickenPanic.fleeing;
+    onTargeted(by: IPetType) {
+        super.onTargeted(by);
         this.showSpeechBubble('BAWK! 😱', 1500);
     }
 
-    /** The drone has the chicken in its claw. */
-    grab() {
-        this.panic = ChickenPanic.carried;
-    }
-
-    /** Dropped by the drone (or escaped): fall to the ground. */
-    release() {
-        this.panic = ChickenPanic.falling;
-        this.fallVelocity = 0;
-    }
-
-    /** The drone gave up before catching the chicken. */
     calmDown() {
-        if (this.panic === ChickenPanic.fleeing) {
-            this.becomeShaken(20);
+        if (this.abduction === Abduction.targeted) {
+            this.startRecovering(20);
         }
     }
 
-    /**
-     * While carried, the chicken struggles: every tick there is a small chance
-     * it wriggles free. Returns true if it escaped.
-     */
+    /** Small chance every tick of wriggling free. */
     struggle(): boolean {
         if (Math.random() < 1 / 600) {
             this.release();
@@ -122,18 +86,26 @@ export class Chicken extends BasePetType {
         return false;
     }
 
-    private becomeShaken(ticks: number) {
-        this.panic = ChickenPanic.shaken;
-        this.shakenTicks = ticks;
+    protected abductionAnimation(): string {
+        return 'run'; // flap!
     }
 
-    private runAwayFromPursuer() {
+    protected onLanded() {
+        this.startRecovering(40);
+    }
+
+    private startRecovering(ticks: number) {
+        this.abduction = Abduction.recovering;
+        this.recoveringTicks = ticks;
+    }
+
+    private runAwayFromAbductor() {
         const maxLeft = Math.floor(window.innerWidth * 0.95) - this.width;
-        const pursuerCenter = this.pursuer
-            ? this.pursuer.left + this.pursuer.width / 2
+        const abductorCenter = this.abductor
+            ? this.abductor.left + this.abductor.width / 2
             : this.left;
         const myCenter = this.left + this.width / 2;
-        let direction = myCenter >= pursuerCenter ? 1 : -1;
+        let direction = myCenter >= abductorCenter ? 1 : -1;
         if (this.dashTicks > 0) {
             this.dashTicks--;
             direction = this.dashDirection;
@@ -159,39 +131,20 @@ export class Chicken extends BasePetType {
         this.setAnimation('run');
     }
 
-    nextFrame() {
-        switch (this.panic) {
-            case ChickenPanic.none:
-                super.nextFrame();
-                return;
-            case ChickenPanic.carried:
-                // The drone moves us; just flap
-                this.setAnimation('run');
-                return;
-            case ChickenPanic.fleeing:
-                this.runAwayFromPursuer();
-                return;
-            case ChickenPanic.falling:
-                this.setAnimation('run');
-                this.fallVelocity = Math.min(this.fallVelocity + 0.8, 14);
-                if (this.bottom - this.fallVelocity <= this.floor) {
-                    this.positionBottom(this.floor);
-                    this.becomeShaken(40);
-                } else {
-                    this.positionBottom(this.bottom - this.fallVelocity);
-                }
-                return;
-            case ChickenPanic.shaken:
-                this.runAwayFromPursuer();
-                this.shakenTicks--;
-                if (this.shakenTicks <= 0) {
-                    this.panic = ChickenPanic.none;
-                    this.pursuer = undefined;
-                    this.currentStateEnum = States.sitIdle;
-                    this.currentState = resolveState(States.sitIdle, this);
-                }
-                return;
+    protected abductionFrame(): boolean {
+        if (this.abduction === Abduction.targeted) {
+            this.runAwayFromAbductor();
+            return true;
         }
+        if (this.abduction === Abduction.recovering) {
+            this.runAwayFromAbductor();
+            this.recoveringTicks--;
+            if (this.recoveringTicks <= 0) {
+                this.finishAbduction();
+            }
+            return true;
+        }
+        return super.abductionFrame();
     }
 
     get emoji(): string {

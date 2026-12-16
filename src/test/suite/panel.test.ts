@@ -29,7 +29,8 @@ import { randomName } from '../../common/names';
 import { PetSpecification } from '../../extension/extension';
 import { Finley } from '../../panel/pets/finley';
 import { Drone } from '../../panel/pets/drone';
-import { Chicken, ChickenPanic } from '../../panel/pets/chicken';
+import { Chicken } from '../../panel/pets/chicken';
+import { Abduction, BasePetType } from '../../panel/basepettype';
 
 function mockPanelWindow() {
     const html = `<!DOCTYPE html>
@@ -905,7 +906,7 @@ suite('Drone Chicken Abduction Test Suite', () => {
                         drone.nextFrame();
                         chicken.nextFrame();
                         missions.add((drone as any).mission);
-                        panics.add(chicken.panic);
+                        panics.add(chicken.abduction);
                         highestChicken = Math.max(
                             highestChicken,
                             chicken.bottom,
@@ -913,7 +914,7 @@ suite('Drone Chicken Abduction Test Suite', () => {
                         if (
                             i > 10 &&
                             (drone as any).mission === 'none' &&
-                            chicken.panic === ChickenPanic.none
+                            chicken.abduction === Abduction.none
                         ) {
                             break;
                         }
@@ -925,20 +926,17 @@ suite('Drone Chicken Abduction Test Suite', () => {
                         'drone never caught it',
                     );
                     assert.ok(
-                        panics.has(ChickenPanic.fleeing),
+                        panics.has(Abduction.targeted),
                         'chicken never fled',
                     );
-                    assert.ok(
-                        panics.has(ChickenPanic.carried),
-                        'never carried',
-                    );
-                    assert.ok(panics.has(ChickenPanic.falling), 'never fell');
+                    assert.ok(panics.has(Abduction.carried), 'never carried');
+                    assert.ok(panics.has(Abduction.falling), 'never fell');
                     assert.ok(
                         highestChicken > 0,
                         'chicken never left the ground',
                     );
                     assert.strictEqual((drone as any).mission, 'none');
-                    assert.strictEqual(chicken.panic, ChickenPanic.none);
+                    assert.strictEqual(chicken.abduction, Abduction.none);
                     assert.strictEqual(chicken.bottom, chicken.floor);
                 } finally {
                     Math.random = originalRandom;
@@ -957,18 +955,60 @@ suite('Drone Chicken Abduction Test Suite', () => {
 
         assert.strictEqual(Drone.startHunt([drone, chicken]), undefined);
         assert.strictEqual((drone as any).mission, 'hunting');
-        assert.strictEqual(chicken.panic, ChickenPanic.fleeing);
+        assert.strictEqual(chicken.abduction, Abduction.targeted);
         /// Pressing it again while hunting does nothing
         assert.strictEqual(Drone.startHunt([drone, chicken]), undefined);
     });
 
-    test('Test the hunt button explains a missing drone or chicken', () => {
+    test('Test the hunt button explains a missing drone or pet', () => {
         mockPanelWindow();
         const drone = createTestPet(PetType.drone, 50);
         const chicken = createTestPet(PetType.chicken, 600);
         assert.match(Drone.startHunt([chicken]) ?? '', /no drone/);
-        assert.match(Drone.startHunt([drone]) ?? '', /no chicken/);
+        assert.match(Drone.startHunt([drone]) ?? '', /nothing to pick up/);
         assert.match(Drone.startHunt([]) ?? '', /no drone/);
+    });
+
+    test('Test the drone can pick up any pet, which just stays put', () => {
+        mockPanelWindow();
+        const drone = createTestPet(PetType.drone, 50) as Drone;
+        const otherDrone = createTestPet(PetType.drone, 900) as Drone;
+        const cat = createTestPet(PetType.cat, 600) as BasePetType;
+        Drone.getPets = () => [drone, otherDrone, cat];
+        try {
+            assert.strictEqual(
+                Drone.startHunt([drone, otherDrone, cat]),
+                undefined,
+            );
+            /// It goes for the cat, never for the other drone
+            assert.strictEqual(cat.abduction, Abduction.targeted);
+            assert.strictEqual(otherDrone.abduction, Abduction.none);
+
+            const catLeft = cat.left;
+            const seen = new Set<string>();
+            for (let i = 0; i < 3000; i++) {
+                if (cat.abduction === Abduction.targeted) {
+                    /// No running away
+                    assert.strictEqual(cat.left, catLeft);
+                }
+                drone.nextFrame();
+                cat.nextFrame();
+                seen.add(cat.abduction);
+                if (
+                    i > 10 &&
+                    (drone as any).mission === 'none' &&
+                    (cat.abduction as Abduction) === Abduction.none
+                ) {
+                    break;
+                }
+            }
+            assert.ok(seen.has(Abduction.carried), 'cat never carried');
+            assert.ok(seen.has(Abduction.falling), 'cat never dropped');
+            assert.strictEqual(cat.abduction as Abduction, Abduction.none);
+            assert.strictEqual(cat.bottom, cat.floor);
+        } finally {
+            Drone.getPets = undefined;
+        }
     });
 
     test('Test the drone ignores chickens when it cannot see any pets', () => {

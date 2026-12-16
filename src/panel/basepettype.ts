@@ -13,6 +13,15 @@ import {
     FrameResult,
 } from './states';
 
+/** Where a pet is in being picked up by a drone. */
+export const enum Abduction {
+    none = 'none',
+    targeted = 'targeted', // a drone is coming for it
+    carried = 'carried', // positioned by the drone every frame
+    falling = 'falling', // dropped (or wriggled free)
+    recovering = 'recovering', // back on the ground, shaking it off
+}
+
 export class InvalidStateError extends Error {
     fromState: States;
     petType: string;
@@ -50,6 +59,11 @@ export abstract class BasePetType implements IPetType {
     protected _climbSpeed: number = 1;
     protected _climbHeight: number = 100;
     protected _fallSpeed: number = 5;
+    abduction: Abduction = Abduction.none;
+    /** Whether the pet wriggles about while a drone carries it. */
+    flailsWhenCarried = false;
+    protected abductor: IPetType | undefined;
+    private abductionFallVelocity = 0;
 
     constructor(
         spriteElement: HTMLImageElement,
@@ -232,11 +246,118 @@ export abstract class BasePetType implements IPetType {
     }
 
     get canSwipe() {
-        return !isStateAboveGround(this.currentStateEnum);
+        return (
+            this.abduction === Abduction.none &&
+            !isStateAboveGround(this.currentStateEnum)
+        );
     }
 
     get canChase() {
-        return !isStateAboveGround(this.currentStateEnum) && this.isMoving;
+        return (
+            this.abduction === Abduction.none &&
+            !isStateAboveGround(this.currentStateEnum) &&
+            this.isMoving
+        );
+    }
+
+    // ---- Being picked up by a drone ----------------------------------------
+    // By default a pet just stays where it is while a drone comes for it,
+    // hangs still while carried, falls when dropped and then carries on.
+    // Pets can override the hooks below for their own reaction.
+
+    /** Rendered sprite height. */
+    get height(): number {
+        const ratio =
+            this.el.naturalWidth > 0
+                ? this.el.naturalHeight / this.el.naturalWidth
+                : 1;
+        return this.width * ratio;
+    }
+
+    /** On the ground and not busy with something else. */
+    get canBeAbducted(): boolean {
+        return (
+            this.abduction === Abduction.none &&
+            this.currentStateEnum !== States.swipe &&
+            this.currentStateEnum !== States.chase &&
+            !isStateAboveGround(this.currentStateEnum) &&
+            this.bottom <= this.floor + 1
+        );
+    }
+
+    /** A drone has picked this pet as its target. */
+    onTargeted(by: IPetType) {
+        this.abductor = by;
+        this.abduction = Abduction.targeted;
+    }
+
+    /** The drone has the pet in its claw. */
+    grab() {
+        this.abduction = Abduction.carried;
+    }
+
+    /** Let go of: fall to the ground. */
+    release() {
+        this.abduction = Abduction.falling;
+        this.abductionFallVelocity = 0;
+    }
+
+    /** The drone gave up before it reached the pet. */
+    calmDown() {
+        if (this.abduction === Abduction.targeted) {
+            this.finishAbduction();
+        }
+    }
+
+    /** Called every tick while carried; return true to wriggle free. */
+    struggle(): boolean {
+        return false;
+    }
+
+    /** Animation while a drone is after the pet. */
+    protected abductionAnimation(): string {
+        return 'idle';
+    }
+
+    /** Back on the ground after a drop. */
+    protected onLanded() {
+        this.finishAbduction();
+    }
+
+    protected finishAbduction() {
+        this.abduction = Abduction.none;
+        this.abductor = undefined;
+        this.holdState = undefined;
+        this.holdStateEnum = undefined;
+        this.currentStateEnum = States.sitIdle;
+        this.currentState = resolveState(States.sitIdle, this);
+    }
+
+    /** Handles a tick while being abducted; returns false when not abducted. */
+    protected abductionFrame(): boolean {
+        switch (this.abduction) {
+            case Abduction.none:
+                return false;
+            case Abduction.falling:
+                this.setAnimation(this.abductionAnimation());
+                this.abductionFallVelocity = Math.min(
+                    this.abductionFallVelocity + 0.8,
+                    14,
+                );
+                if (this.bottom - this.abductionFallVelocity <= this.floor) {
+                    this.positionBottom(this.floor);
+                    this.onLanded();
+                } else {
+                    this.positionBottom(
+                        this.bottom - this.abductionFallVelocity,
+                    );
+                }
+                return true;
+            default:
+                // targeted: stay put; carried: the drone moves us
+                this.setAnimation(this.abductionAnimation());
+                return true;
+        }
     }
 
     showSpeechBubble(message: string, duration: number = 3000) {
@@ -301,6 +422,9 @@ export abstract class BasePetType implements IPetType {
     }
 
     nextFrame() {
+        if (this.abductionFrame()) {
+            return;
+        }
         if (
             this.currentState.horizontalDirection === HorizontalDirection.left
         ) {
