@@ -22,8 +22,8 @@ const CLAW_HEIGHT = 13 / 59;
 const CHICKEN_GRIP = 0.88;
 
 // Ticks are 100ms
-const FIRST_HUNT_COOLDOWN = 200; // ~20s after the drone appears
-const HUNT_CHANCE_PER_TICK = 1 / 400; // then on average every ~40s
+const FIRST_HUNT_COOLDOWN = 50; // ~5s after the drone appears
+const HUNT_CHANCE_PER_TICK = 1 / 100; // then on average within ~10s
 const HUNT_TIMEOUT = 300;
 
 const enum Mission {
@@ -381,7 +381,7 @@ export class Drone extends BasePetType {
                 if (chicken.struggle()) {
                     // Wriggled free and is falling
                     this.showSpeechBubble('Hey! 😮', 1500);
-                    this.endMission(600 + Math.random() * 600);
+                    this.endMission(300 + Math.random() * 300);
                     return false;
                 }
                 const lowest = this.altitudeForChickenAt(
@@ -435,7 +435,7 @@ export class Drone extends BasePetType {
                 ) {
                     chicken.release();
                     this.showSpeechBubble('beep! 😇', 1500);
-                    this.endMission(600 + Math.random() * 600);
+                    this.endMission(300 + Math.random() * 300);
                 }
                 return true;
             }
